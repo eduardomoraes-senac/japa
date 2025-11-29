@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural da Família</title>
+    <!-- Fonte estilo "escrita à mão" para dar o visual de recado -->
+    <link href="https://fonts.googleapis.com/css2?family=Indie+Flower&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- ESTILOS VISUAIS (CSS) --- */
+        body {
+            background-color: #f0e6d2; /* Cor de papel pardo/madeira clara */
+            background-image: radial-gradient(#d6cbb5 1px, transparent 1px);
+            background-size: 20px 20px;
+            font-family: 'Indie Flower', cursive;
+            color: #4a4a4a;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        p {
+            color: #000000;
+        }
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        /* --- Estilo da Área do SWITCH (Menu) --- */
+        .painel-recados {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 50px;
+            max-width: 90%;
+            width: 500px;
+            transform: rotate(-1deg);
+        }
+
+        select {
+            font-family: 'Indie Flower', cursive;
+            font-size: 1.2rem;
+            padding: 5px;
+            margin-top: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            width: 100%;
+        }
+
+        #mensagem-painel {
+            font-size: 1.5rem;
+            color: #d35400;
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 1.5em;
+        }
+
+        /* --- Estilo do Mural (Grid) --- */
+        #mural {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+            max-width: 1200px;
+            padding-bottom: 60px;
+        }
+
+        /* --- Estilo da Polaroid --- */
+        .polaroid {
+            width: 250px;
+            height: 320px;
+            background-color: transparent;
+            perspective: 1000px; /* Profundidade 3D */
+            cursor: pointer;
+        }
+
+        .polaroid-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            background: #fff;
+            padding: 15px 15px 60px 15px;
+            box-sizing: border-box;
+        }
+
+        /* Classe que será adicionada pelo JS via EVENTO onclick */
+        .polaroid.flipped .polaroid-inner {
+            transform: rotateY(180deg);
+        }
+
+        .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        /* Frente do Cartão */
+        .front {
+            z-index: 2;
+            padding: 15px 15px 60px 15px; /* Simula a borda branca da polaroid */
+        }
+        
+        .front img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: 1px solid #ddd;
+        }
+
+        .legenda-foto {
+            position: absolute;
+            bottom: 15px;
+            font-size: 1.5rem;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Verso do Cartão */
+        .back {
+            transform: rotateY(180deg);
+            background-color: #fff;
+            background-image: linear-gradient(#eee 1px, transparent 1px); /* Linhas de caderno */
+            background-size: 100% 1.5rem;
+            padding: 20px;
+        }
+
+        .back p {
+            font-size: 1.4rem;
+            line-height: 1.5rem;
+        }
+
+        /* Efeitos de Rotação para parecer jogado na mesa */
+        .polaroid:nth-child(odd) { transform: rotate(3deg); }
+        .polaroid:nth-child(even) { transform: rotate(-2deg); }
+        .polaroid:hover { transform: scale(1.05); z-index: 10; transition: 0.3s; }
+
+        /* --- Área da Carta Final (IF/ELSE) --- */
+        footer {
+            margin-top: 50px;
+            text-align: center;
+            padding-bottom: 50px;
+        }
+
+        button {
+            font-family: 'Indie Flower', cursive;
+            background: #d35400;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        button:hover { background: #e67e22; }
+
+      #carta-secreta {
+    display: none;
+    background: white;
+    padding: 40px;
+    margin-top: 40px;
+    border: 2px dashed #000000;
+    max-width: 700px;
+    width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+    transform: rotate(1deg);
+    font-size: 30px;
+    line-height: 1.6;
+    box-shadow: 3px 3px 10px rgba(0,0,0,0.1);
+}
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1> Para minha Família</h1>
+        
+        <!-- REQUISITO: SWITCH (O usuário escolhe e recebe mensagem) -->
+        <div class="painel-recados">
+            <label>Mensagem para:</label><br>
+            <!-- REQUISITO: EVENTO (onchange dispara a função) -->
+            <select id="seletor-familia" onchange="verificarTalento()">
+                <option value="">Selecione um familiar...</option>
+                <option value="pai">PAI</option>
+                <option value="mae">MÃE</option>
+                <option value="familia">IRMÃOS E SOBRINHA</option>
+            </select>
+            <p id="mensagem-painel">...</p>
+        </div>
+    </header>
+
+    
+    <div id="mural"></div>
+
+    <footer>
+        
+        <button onclick="toggleCarta()">💌 Ler Carta Final</button>
+        
+        <div id="carta-secreta">
+            <p>Vocês são as pessoas mais importantes pra mim, e eu queria agradecer de coração por tudo. Por mais que a gente brigue ou não se entenda as vezes, eu amo vocês demais. Obrigado por tudo</p>
+        </div>
+    </footer>
+
+    <script>
+        
+        const familia = [
+            {
+                nome: "PAI",
+                
+                foto: "img/pai.jpg",  
+                recado: "Pai, obrigado por tudo que tu me ensina, todo esforço que tu fez e faz todos os dias por mim. Te admiro muito, te amo!"
+            },
+            {
+                nome: "MÃE",
+                foto: "img/mae.jpg", 
+                recado: "Mãe, obrigado por tudo que tu ja fez por mim, eu te amo demais, obrigado por se importar tanto comigo!"
+            },
+            {
+                nome: "IRMÃOS E SOBRINHA",
+                
+                foto: "img/sobrinhaemae.jpg", 
+                recado: "Obrigado por tudo que vocês ja fizeram por mim, por toda ajuda e apoio, amo vocês!"
+            }
+        ];
+
+       
+        const dadosTecnicos = [
+            ["Nome", "Idade Estimada"],
+            ["PAI", 56],
+            ["MÃE", 49],
+            ["IRMÃOS E SOBRINHA", "Vários"]
+        ];
+
+        
+        function gerarPolaroids() {
+            const mural = document.getElementById('mural');
+
+            // REQUISITO: FOR (Percorre a lista)
+            for (let i = 0; i < familia.length; i++) {
+                
+                let pessoa = familia[i];
+
+                // REQUISITO: DOM (createElement)
+                let card = document.createElement('div');
+                card.classList.add('polaroid');
+
+                // REQUISITO: EVENTO (onclick)
+                card.onclick = function() {
+                    this.classList.toggle('flipped');
+                };
+
+                // Adicionei um "onerror" para caso a imagem não carregue, mostrar um aviso
+                card.innerHTML = `
+                    <div class="polaroid-inner">
+                        <div class="face front">
+                            <img src="${pessoa.foto}" alt="${pessoa.nome}" onerror="this.src='https://via.placeholder.com/250x300?text=Foto+Nao+Encontrada'">
+                            <div class="legenda-foto">${pessoa.nome}</div>
+                        </div>
+                        <div class="face back">
+                            <p>"${pessoa.recado}"</p>
+                        </div>
+                    </div>
+                `;
+
+                mural.appendChild(card);
+            }
+        }
+
+        /* ===========================================================
+           3. FUNÇÃO DO MENU (REQUISITO: SWITCH)
+           =========================================================== */
+        
+        function verificarTalento() {
+            let selecao = document.getElementById('seletor-familia').value;
+            let textoDisplay = document.getElementById('mensagem-painel');
+
+            // REQUISITO: SWITCH
+            switch(selecao) {
+                case 'pai':
+                    textoDisplay.innerText = "O melhor Pai que eu poderia ter";
+                    break;
+                case 'mae':
+                    textoDisplay.innerText = "Faz de tudo por mim, te amo mãe";
+                    break;
+                case 'familia':
+                    textoDisplay.innerText = "Obrigado por cada coisa que vocês fazem por mim";
+                    break;
+                default:
+                    textoDisplay.innerText = "...";
+            }
+        }
+
+        /* ===========================================================
+           4. FUNÇÃO DA CARTA (REQUISITO: IF / ELSE)
+           =========================================================== */
+        
+        function toggleCarta() {
+            let carta = document.getElementById('carta-secreta');
+            
+            // REQUISITO: IF / ELSE
+            if (carta.style.display === 'block') {
+                carta.style.display = 'none';
+            } else {
+                carta.style.display = 'block';
+            }
+        }
+
+        /* ===========================================================
+           5. SIMULAÇÃO DE SISTEMA (REQUISITO: WHILE)
+           =========================================================== */
+        
+        function iniciarSistema() {
+            console.log("--- Iniciando Sistema da Família ---");
+            let contador = 1;
+            
+            // REQUISITO: WHILE
+            while (contador <= 3) {
+                console.log(`Carregando memória ${contador}...`);
+                contador++;
+            }
+            
+            console.log("Fotos carregadas com sucesso!");
+            console.log("Dados da Família (Matriz):");
+            console.table(dadosTecnicos);
+        }
+
+        gerarPolaroids();
+        iniciarSistema();
+
+    </script>
+
+</body>
+</html>
